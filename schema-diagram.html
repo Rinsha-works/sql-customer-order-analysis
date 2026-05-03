@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL Customer Order Analysis — Schema Diagram</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root,[data-theme="light"]{
+    --color-bg:#f7f6f2;--color-surface:#f9f8f5;--color-surface-2:#fbfbf9;
+    --color-surface-offset:#f3f0ec;--color-border:#d4d1ca;--color-divider:#dcd9d5;
+    --color-text:#28251d;--color-text-muted:#7a7974;--color-text-faint:#bab9b4;
+    --color-primary:#01696f;--color-primary-hover:#0c4e54;--color-primary-highlight:#cedcd8;
+    --color-blue:#006494;--color-blue-highlight:#c6d8e4;
+    --color-orange:#da7101;--color-orange-highlight:#e7d7c4;
+    --color-success:#437a22;--color-success-highlight:#d4dfcc;
+    --color-error:#a12c7b;--color-error-highlight:#e0ced7;
+    --color-gold:#d19900;--color-gold-highlight:#e9e0c6;
+    --shadow-sm:0 1px 2px oklch(0.2 0.01 80/0.06);
+    --shadow-md:0 4px 12px oklch(0.2 0.01 80/0.08);
+    --shadow-lg:0 12px 32px oklch(0.2 0.01 80/0.12);
+    --radius-sm:0.375rem;--radius-md:0.5rem;--radius-lg:0.75rem;--radius-xl:1rem;
+    --font-body:'Inter',system-ui,sans-serif;--font-mono:'JetBrains Mono',monospace;
+  }
+  [data-theme="dark"]{
+    --color-bg:#171614;--color-surface:#1c1b19;--color-surface-2:#201f1d;
+    --color-surface-offset:#22211f;--color-border:#393836;--color-divider:#262523;
+    --color-text:#cdccca;--color-text-muted:#797876;--color-text-faint:#5a5957;
+    --color-primary:#4f98a3;--color-primary-hover:#227f8b;--color-primary-highlight:#313b3b;
+    --color-blue:#5591c7;--color-blue-highlight:#3a4550;
+    --color-orange:#fdab43;--color-orange-highlight:#564b3e;
+    --color-success:#6daa45;--color-success-highlight:#3a4435;
+    --color-error:#d163a7;--color-error-highlight:#4c3d46;
+    --color-gold:#e8af34;--color-gold-highlight:#4d4332;
+    --shadow-sm:0 1px 2px oklch(0 0 0/0.2);
+    --shadow-md:0 4px 12px oklch(0 0 0/0.3);
+    --shadow-lg:0 12px 32px oklch(0 0 0/0.4);
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-font-smoothing:antialiased;scroll-behavior:smooth}
+  body{min-height:100dvh;font-family:var(--font-body);font-size:1rem;
+    color:var(--color-text);background:var(--color-bg);transition:background .2s,color .2s}
+
+  /* HEADER */
+  header{position:sticky;top:0;z-index:100;background:var(--color-surface);
+    border-bottom:1px solid var(--color-border);
+    box-shadow:var(--shadow-sm);padding:.75rem 1.5rem;
+    display:flex;align-items:center;justify-content:space-between;gap:1rem}
+  .header-left{display:flex;align-items:center;gap:.75rem}
+  .logo{display:flex;align-items:center;gap:.5rem}
+  .logo svg{flex-shrink:0}
+  .logo-text{font-weight:700;font-size:.95rem;letter-spacing:-.01em}
+  .logo-sub{font-size:.75rem;color:var(--color-text-muted);font-family:var(--font-mono)}
+  .header-right{display:flex;align-items:center;gap:.5rem}
+  .badge{padding:.25rem .625rem;border-radius:999px;font-size:.7rem;font-weight:600;
+    letter-spacing:.04em;text-transform:uppercase;background:var(--color-primary-highlight);
+    color:var(--color-primary)}
+  .theme-btn{width:36px;height:36px;border-radius:var(--radius-md);border:1px solid var(--color-border);
+    background:var(--color-surface-offset);color:var(--color-text-muted);
+    display:flex;align-items:center;justify-content:center;cursor:pointer;
+    transition:background .15s,color .15s}
+  .theme-btn:hover{background:var(--color-surface-2);color:var(--color-text)}
+
+  /* LEGEND */
+  .legend{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;padding:.75rem 1.5rem;
+    border-bottom:1px solid var(--color-divider);background:var(--color-surface)}
+  .legend-item{display:flex;align-items:center;gap:.375rem;font-size:.75rem;color:var(--color-text-muted)}
+  .legend-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+  /* CANVAS WRAPPER */
+  .canvas-wrap{overflow:auto;padding:2rem 1.5rem;min-height:calc(100vh - 110px)}
+  .canvas{position:relative;width:1380px;height:980px;margin:0 auto}
+
+  /* TABLE CARD */
+  .tbl{position:absolute;background:var(--color-surface);border:1px solid var(--color-border);
+    border-radius:var(--radius-lg);box-shadow:var(--shadow-md);
+    min-width:210px;cursor:default;transition:box-shadow .2s,transform .2s;user-select:none}
+  .tbl:hover{box-shadow:var(--shadow-lg);transform:translateY(-2px);z-index:10}
+  .tbl-head{padding:.5rem .75rem;border-radius:var(--radius-lg) var(--radius-lg) 0 0;
+    border-bottom:1px solid var(--color-border);display:flex;align-items:center;gap:.5rem}
+  .tbl-icon{width:18px;height:18px;border-radius:var(--radius-sm);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:.65rem}
+  .tbl-name{font-weight:700;font-size:.8rem;letter-spacing:.02em;font-family:var(--font-mono)}
+  .tbl-count{margin-left:auto;font-size:.65rem;color:var(--color-text-muted);font-family:var(--font-mono)}
+  .tbl-body{padding:.25rem 0}
+  .col-row{display:flex;align-items:center;gap:.375rem;padding:.2rem .75rem;
+    font-family:var(--font-mono);font-size:.72rem;transition:background .12s}
+  .col-row:hover{background:var(--color-surface-offset)}
+  .col-key{width:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+  .col-name{flex:1;color:var(--color-text)}
+  .col-name.pk{font-weight:700;color:var(--color-primary)}
+  .col-name.fk{color:var(--color-blue)}
+  .col-type{font-size:.65rem;color:var(--color-text-faint);text-align:right;flex-shrink:0}
+  .col-nn{font-size:.6rem;color:var(--color-error);margin-left:.25rem;flex-shrink:0}
+
+  /* SVG ARROWS */
+  #arrows{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+
+  /* TABLE COLOR THEMES */
+  .t-teal .tbl-head{background:var(--color-primary-highlight)}
+  .t-teal .tbl-icon{background:var(--color-primary);color:#fff}
+  .t-blue .tbl-head{background:var(--color-blue-highlight)}
+  .t-blue .tbl-icon{background:var(--color-blue);color:#fff}
+  .t-orange .tbl-head{background:var(--color-orange-highlight)}
+  .t-orange .tbl-icon{background:var(--color-orange);color:#fff}
+  .t-green .tbl-head{background:var(--color-success-highlight)}
+  .t-green .tbl-icon{background:var(--color-success);color:#fff}
+  .t-purple .tbl-head{background:var(--color-error-highlight)}
+  .t-purple .tbl-icon{background:var(--color-error);color:#fff}
+  .t-gold .tbl-head{background:var(--color-gold-highlight)}
+  .t-gold .tbl-icon{background:var(--color-gold);color:#fff}
+
+  /* RELATIONSHIP LABELS */
+  .rel-label{position:absolute;font-size:.62rem;font-family:var(--font-mono);
+    color:var(--color-text-muted);pointer-events:none;background:var(--color-bg);
+    padding:0 .2rem;border-radius:2px;white-space:nowrap}
+
+  /* TOOLTIP */
+  .tooltip{position:fixed;z-index:999;background:var(--color-text);color:var(--color-bg);
+    font-size:.72rem;font-family:var(--font-mono);padding:.35rem .625rem;
+    border-radius:var(--radius-md);pointer-events:none;opacity:0;transition:opacity .15s;
+    max-width:220px;line-height:1.5}
+
+  /* INFO BAR */
+  .info-bar{padding:.625rem 1.5rem;border-top:1px solid var(--color-divider);
+    background:var(--color-surface);display:flex;align-items:center;gap:1rem;
+    flex-wrap:wrap;font-size:.75rem;color:var(--color-text-muted)}
+  .info-bar strong{color:var(--color-text);font-family:var(--font-mono)}
+  @media(max-width:640px){.canvas-wrap{padding:1rem .5rem}.legend{padding:.5rem 1rem}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="logo">
+      <svg aria-label="Database schema" width="28" height="28" viewBox="0 0 28 28" fill="none">
+        <rect width="28" height="28" rx="7" fill="var(--color-primary)"/>
+        <ellipse cx="14" cy="9" rx="7" ry="3" fill="none" stroke="#fff" stroke-width="1.5"/>
+        <path d="M7 9v5c0 1.657 3.134 3 7 3s7-1.343 7-3V9" stroke="#fff" stroke-width="1.5"/>
+        <path d="M7 14v5c0 1.657 3.134 3 7 3s7-1.343 7-3v-5" stroke="#fff" stroke-width="1.5"/>
+      </svg>
+      <div>
+        <div class="logo-text">SQL Customer Order Analysis</div>
+        <div class="logo-sub">Entity Relationship Diagram — 2025–2026</div>
+      </div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="badge">MySQL</span>
+    <span class="badge" style="background:var(--color-blue-highlight);color:var(--color-blue)">8 Tables</span>
+    <span class="badge" style="background:var(--color-orange-highlight);color:var(--color-orange)">Northwind</span>
+    <button class="theme-btn" data-theme-toggle aria-label="Toggle theme">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+    </button>
+  </div>
+</header>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:var(--color-primary)"></div>Primary Key (PK)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--color-blue)"></div>Foreign Key (FK)</div>
+  <div class="legend-item"><div class="legend-dot" style="background:var(--color-text-faint)"></div>Regular Column</div>
+  <div class="legend-item">
+    <svg width="32" height="12" viewBox="0 0 32 12"><line x1="0" y1="6" x2="26" y2="6" stroke="var(--color-primary)" stroke-width="1.5" stroke-dasharray="4 2"/><polygon points="26,3 32,6 26,9" fill="var(--color-primary)"/></svg>
+    One-to-Many
+  </div>
+  <div class="legend-item">
+    <svg width="32" height="12" viewBox="0 0 32 12"><line x1="0" y1="6" x2="26" y2="6" stroke="var(--color-blue)" stroke-width="1.5"/><polygon points="26,3 32,6 26,9" fill="var(--color-blue)"/></svg>
+    Many-to-One
+  </div>
+  <div class="legend-item" style="margin-left:auto;font-size:.72rem">
+    💡 Hover over tables for details · Scroll to pan
+  </div>
+</div>
+
+<div class="canvas-wrap">
+  <div class="canvas" id="canvas">
+    <svg id="arrows"></svg>
+
+    <!-- CUSTOMERS -->
+    <div class="tbl t-teal" id="t-customers" style="left:40px;top:60px">
+      <div class="tbl-head">
+        <div class="tbl-icon">C</div>
+        <span class="tbl-name">customers</span>
+        <span class="tbl-count">91 rows</span>
+      </div>
+      <div class="tbl-body">
+        <div class="col-row" data-tip="PK · INT · Auto Increment"><div class="col-key">🔑</div><span class="col-name pk">customer_id</span><span class="col-type">INT</span></div>
+        <div class="col-row" data-tip="NOT NULL"><div class="col-key"></div><span class="col-name">company_name</span><span class="col-type">VARCHAR(40)</span><span class="col-nn">NN</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">contact_name</span><span class="col-type">VARCHAR(30)</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">contact_title</span><span class="col-type">VARCHAR(30)</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">city</span><span class="col-type">VARCHAR(15)</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">country</span><span class="col-type">VARCHAR(15)</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">phone</span><span class="col-type">VARCHAR(24)</span></div>
+      </div>
+    </div>
+
+    <!-- ORDERS -->
+    <div class="tbl t-orange" id="t-orders" style="left:380px;top:40px">
+      <div class="tbl-head">
+        <div class="tbl-icon">O</div>
+        <span class="tbl-name">orders</span>
+        <span class="tbl-count">830 rows</span>
+      </div>
+      <div class="tbl-body">
+        <div class="col-row" data-tip="PK · INT · Auto Increment"><div class="col-key">🔑</div><span class="col-name pk">order_id</span><span class="col-type">INT</span></div>
+        <div class="col-row" data-tip="FK → customers.customer_id"><div class="col-key">🔗</div><span class="col-name fk">customer_id</span><span class="col-type">INT</span></div>
+        <div class="col-row" data-tip="FK → employees.employee_id"><div class="col-key">🔗</div><span class="col-name fk">employee_id</span><span class="col-type">INT</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">order_date</span><span class="col-type">DATE</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">required_date</span><span class="col-type">DATE</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">shipped_date</span><span class="col-type">DATE</span></div>
+        <div class="col-row" data-tip="FK → shippers.shipper_id"><div class="col-key">🔗</div><span class="col-name fk">ship_via</span><span class="col-type">INT</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">freight</span><span class="col-type">DECIMAL(10,2)</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">ship_country</span><span class="col-type">VARCHAR(15)</span></div>
+      </div>
+    </div>
+
+    <!-- ORDER DETAILS -->
+    <div class="tbl t-gold" id="t-order_details" style="left:750px;top:80px">
+      <div class="tbl-head">
+        <div class="tbl-icon">D</div>
+        <span class="tbl-name">order_details</span>
+        <span class="tbl-count">2155 rows</span>
+      </div>
+      <div class="tbl-body">
+        <div class="col-row" data-tip="PK + FK → orders.order_id"><div class="col-key">🔑</div><span class="col-name pk">order_id</span><span class="col-type">INT</span></div>
+        <div class="col-row" data-tip="PK + FK → products.product_id"><div class="col-key">🔑</div><span class="col-name pk">product_id</span><span class="col-type">INT</span></div>
+        <div class="col-row" data-tip="NOT NULL"><div class="col-key"></div><span class="col-name">unit_price</span><span class="col-type">DECIMAL(10,2)</span><span class="col-nn">NN</span></div>
+        <div class="col-row" data-tip="NOT NULL · DEFAULT 1"><div class="col-key"></div><span class="col-name">quantity</span><span class="col-type">SMALLINT</span><span class="col-nn">NN</span></div>
+        <div class="col-row" data-tip="0.00–1.00 range"><div class="col-key"></div><span class="col-name">discount</span><span class="col-type">FLOAT</span></div>
+      </div>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div class="tbl t-teal" id="t-products" style="left:1080px;top:40px">
+      <div class="tbl-head">
+        <div class="tbl-icon">P</div>
+        <span class="tbl-name">products</span>
+        <span class="tbl-count">77 rows</span>
+      </div>
+      <div class="tbl-body">
+        <div class="col-row" data-tip="PK · INT · Auto Increment"><div class="col-key">🔑</div><span class="col-name pk">product_id</span><span class="col-type">INT</span></div>
+        <div class="col-row" data-tip="NOT NULL"><div class="col-key"></div><span class="col-name">product_name</span><span class="col-type">VARCHAR(40)</span><span class="col-nn">NN</span></div>
+        <div class="col-row" data-tip="FK → suppliers.supplier_id"><div class="col-key">🔗</div><span class="col-name fk">supplier_id</span><span class="col-type">INT</span></div>
+        <div class="col-row" data-tip="FK → categories.category_id"><div class="col-key">🔗</div><span class="col-name fk">category_id</span><span class="col-type">INT</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">unit_price</span><span class="col-type">DECIMAL(10,2)</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">units_in_stock</span><span class="col-type">SMALLINT</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">discontinued</span><span class="col-type">TINYINT(1)</span></div>
+      </div>
+    </div>
+
+    <!-- CATEGORIES -->
+    <div class="tbl t-green" id="t-categories" style="left:1100px;top:400px">
+      <div class="tbl-head">
+        <div class="tbl-icon">C</div>
+        <span class="tbl-name">categories</span>
+        <span class="tbl-count">8 rows</span>
+      </div>
+      <div class="tbl-body">
+        <div class="col-row" data-tip="PK · INT · Auto Increment"><div class="col-key">🔑</div><span class="col-name pk">category_id</span><span class="col-type">INT</span></div>
+        <div class="col-row" data-tip="NOT NULL"><div class="col-key"></div><span class="col-name">category_name</span><span class="col-type">VARCHAR(15)</span><span class="col-nn">NN</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">description</span><span class="col-type">TEXT</span></div>
+      </div>
+    </div>
+
+    <!-- SUPPLIERS -->
+    <div class="tbl t-blue" id="t-suppliers" style="left:1080px;top:620px">
+      <div class="tbl-head">
+        <div class="tbl-icon">S</div>
+        <span class="tbl-name">suppliers</span>
+        <span class="tbl-count">29 rows</span>
+      </div>
+      <div class="tbl-body">
+        <div class="col-row" data-tip="PK · INT · Auto Increment"><div class="col-key">🔑</div><span class="col-name pk">supplier_id</span><span class="col-type">INT</span></div>
+        <div class="col-row" data-tip="NOT NULL"><div class="col-key"></div><span class="col-name">company_name</span><span class="col-type">VARCHAR(40)</span><span class="col-nn">NN</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">contact_name</span><span class="col-type">VARCHAR(30)</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">country</span><span class="col-type">VARCHAR(15)</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">phone</span><span class="col-type">VARCHAR(24)</span></div>
+      </div>
+    </div>
+
+    <!-- EMPLOYEES -->
+    <div class="tbl t-purple" id="t-employees" style="left:370px;top:560px">
+      <div class="tbl-head">
+        <div class="tbl-icon">E</div>
+        <span class="tbl-name">employees</span>
+        <span class="tbl-count">9 rows</span>
+      </div>
+      <div class="tbl-body">
+        <div class="col-row" data-tip="PK · INT · Auto Increment"><div class="col-key">🔑</div><span class="col-name pk">employee_id</span><span class="col-type">INT</span></div>
+        <div class="col-row" data-tip="NOT NULL"><div class="col-key"></div><span class="col-name">last_name</span><span class="col-type">VARCHAR(20)</span><span class="col-nn">NN</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">first_name</span><span class="col-type">VARCHAR(10)</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">title</span><span class="col-type">VARCHAR(30)</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">hire_date</span><span class="col-type">DATE</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">city</span><span class="col-type">VARCHAR(15)</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">country</span><span class="col-type">VARCHAR(15)</span></div>
+      </div>
+    </div>
+
+    <!-- SHIPPERS -->
+    <div class="tbl t-green" id="t-shippers" style="left:40px;top:560px">
+      <div class="tbl-head">
+        <div class="tbl-icon">S</div>
+        <span class="tbl-name">shippers</span>
+        <span class="tbl-count">3 rows</span>
+      </div>
+      <div class="tbl-body">
+        <div class="col-row" data-tip="PK · INT · Auto Increment"><div class="col-key">🔑</div><span class="col-name pk">shipper_id</span><span class="col-type">INT</span></div>
+        <div class="col-row" data-tip="NOT NULL"><div class="col-key"></div><span class="col-name">company_name</span><span class="col-type">VARCHAR(40)</span><span class="col-nn">NN</span></div>
+        <div class="col-row"><div class="col-key"></div><span class="col-name">phone</span><span class="col-type">VARCHAR(24)</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="info-bar">
+  <span>📊 <strong>8</strong> tables &nbsp;·&nbsp; <strong>~3,200</strong> total rows &nbsp;·&nbsp; <strong>7</strong> foreign key relationships</span>
+  <span>🔑 <strong>PK</strong> = Primary Key &nbsp;·&nbsp; 🔗 <strong>FK</strong> = Foreign Key &nbsp;·&nbsp; <strong>NN</strong> = NOT NULL</span>
+  <span style="margin-left:auto">Arshad Anwar · SQL Customer Order Analysis 2025–2026</span>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+(function(){
+  const r=document.documentElement;
+  let d=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+  r.setAttribute('data-theme',d);
+  const btn=document.querySelector('[data-theme-toggle]');
+  if(btn){
+    btn.addEventListener('click',()=>{
+      d=d==='dark'?'light':'dark';
+      r.setAttribute('data-theme',d);
+      btn.innerHTML=d==='dark'
+        ?'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
+        :'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    });
+  }
+})();
+
+// Draw arrows
+const relationships = [
+  // customers → orders (1:M)
+  {from:'t-customers', fromSide:'right', to:'t-orders', toSide:'left', color:'var(--color-primary)', label:'1:M'},
+  // orders → order_details (1:M)
+  {from:'t-orders', fromSide:'right', to:'t-order_details', toSide:'left', color:'var(--color-orange)', label:'1:M'},
+  // products → order_details (1:M)
+  {from:'t-products', fromSide:'left', to:'t-order_details', toSide:'right', color:'var(--color-primary)', label:'1:M'},
+  // categories → products (1:M)
+  {from:'t-categories', fromSide:'top', to:'t-products', toSide:'bottom', color:'var(--color-success)', label:'1:M'},
+  // suppliers → products (1:M)
+  {from:'t-suppliers', fromSide:'top', to:'t-products', toSide:'bottom', color:'var(--color-blue)', label:'1:M'},
+  // employees → orders (1:M)
+  {from:'t-employees', fromSide:'top', to:'t-orders', toSide:'bottom', color:'var(--color-error)', label:'1:M'},
+  // shippers → orders (1:M)
+  {from:'t-shippers', fromSide:'top', to:'t-orders', toSide:'bottom', color:'var(--color-success)', label:'1:M'},
+];
+
+function getAnchor(el, side) {
+  const canvas = document.getElementById('canvas');
+  const cRect = canvas.getBoundingClientRect();
+  const eRect = el.getBoundingClientRect();
+  const ox = eRect.left - cRect.left + canvas.scrollLeft;
+  const oy = eRect.top - cRect.top + canvas.scrollTop;
+  const w = el.offsetWidth, h = el.offsetHeight;
+  switch(side) {
+    case 'right':  return {x: ox+w,   y: oy+h/2};
+    case 'left':   return {x: ox,     y: oy+h/2};
+    case 'top':    return {x: ox+w/2, y: oy};
+    case 'bottom': return {x: ox+w/2, y: oy+h};
+  }
+}
+
+function drawArrows() {
+  const svg = document.getElementById('arrows');
+  svg.innerHTML = '';
+  const ns = 'http://www.w3.org/2000/svg';
+
+  // Define arrowhead markers
+  const defs = document.createElementNS(ns,'defs');
+  const colors = ['var(--color-primary)','var(--color-orange)','var(--color-success)','var(--color-blue)','var(--color-error)'];
+  const colorIds = ['teal','orange','green','blue','purple'];
+  colors.forEach((c,i)=>{
+    const marker = document.createElementNS(ns,'marker');
+    marker.setAttribute('id','arrow-'+colorIds[i]);
+    marker.setAttribute('markerWidth','8');marker.setAttribute('markerHeight','6');
+    marker.setAttribute('refX','7');marker.setAttribute('refY','3');
+    marker.setAttribute('orient','auto');
+    const poly = document.createElementNS(ns,'polygon');
+    poly.setAttribute('points','0 0, 8 3, 0 6');
+    poly.setAttribute('fill',c);
+    marker.appendChild(poly); defs.appendChild(marker);
+  });
+  svg.appendChild(defs);
+
+  const colorMap = {
+    'var(--color-primary)':'teal','var(--color-orange)':'orange',
+    'var(--color-success)':'green','var(--color-blue)':'blue','var(--color-error)':'purple'
+  };
+
+  relationships.forEach(rel=>{
+    const fromEl = document.getElementById(rel.from);
+    const toEl   = document.getElementById(rel.to);
+    if(!fromEl||!toEl) return;
+    const a = getAnchor(fromEl, rel.fromSide);
+    const b = getAnchor(toEl,   rel.toSide);
+
+    // Bezier control points
+    let c1x=a.x, c1y=a.y, c2x=b.x, c2y=b.y;
+    const dx = Math.abs(b.x-a.x)*0.5, dy=Math.abs(b.y-a.y)*0.5;
+    if(rel.fromSide==='right'||rel.fromSide==='left') c1x=a.x+(rel.fromSide==='right'?dx:-dx);
+    else c1y=a.y+(rel.fromSide==='bottom'?dy:-dy);
+    if(rel.toSide==='left'||rel.toSide==='right') c2x=b.x+(rel.toSide==='right'?dx:-dx);
+    else c2y=b.y+(rel.toSide==='bottom'?dy:-dy);
+
+    const path = document.createElementNS(ns,'path');
+    path.setAttribute('d',`M${a.x},${a.y} C${c1x},${c1y} ${c2x},${c2y} ${b.x},${b.y}`);
+    path.setAttribute('fill','none');
+    path.setAttribute('stroke',rel.color);
+    path.setAttribute('stroke-width','1.75');
+    path.setAttribute('stroke-dasharray','5 3');
+    path.setAttribute('marker-end','url(#arrow-'+colorMap[rel.color]+')');
+    path.setAttribute('opacity','0.75');
+    svg.appendChild(path);
+
+    // Label at midpoint
+    const mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+    const text = document.createElementNS(ns,'text');
+    text.setAttribute('x',mx); text.setAttribute('y',my);
+    text.setAttribute('font-size','9');
+    text.setAttribute('font-family','JetBrains Mono, monospace');
+    text.setAttribute('fill',rel.color);
+    text.setAttribute('text-anchor','middle');
+    text.setAttribute('dominant-baseline','middle');
+    const bg = document.createElementNS(ns,'rect');
+    bg.setAttribute('x',mx-12); bg.setAttribute('y',my-7);
+    bg.setAttribute('width','24'); bg.setAttribute('height','14');
+    bg.setAttribute('rx','3'); bg.setAttribute('fill','var(--color-bg)');
+    bg.setAttribute('opacity','0.85');
+    svg.appendChild(bg); svg.appendChild(text);
+    text.textContent=rel.label;
+  });
+}
+
+// Tooltip
+const tooltip = document.getElementById('tooltip');
+document.querySelectorAll('[data-tip]').forEach(el=>{
+  el.addEventListener('mouseenter', e=>{
+    tooltip.textContent = e.currentTarget.dataset.tip;
+    tooltip.style.opacity='1';
+  });
+  el.addEventListener('mousemove', e=>{
+    tooltip.style.left=(e.clientX+12)+'px';
+    tooltip.style.top=(e.clientY-30)+'px';
+  });
+  el.addEventListener('mouseleave',()=>{ tooltip.style.opacity='0'; });
+});
+
+// Draw on load + resize + theme change
+setTimeout(drawArrows, 300);
+window.addEventListener('resize', drawArrows);
+document.querySelector('[data-theme-toggle]')?.addEventListener('click',()=>setTimeout(drawArrows,100));
+</script>
+</body>
+</html>
